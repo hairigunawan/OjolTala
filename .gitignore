@@ -1,0 +1,29 @@
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+
+# Firebase — jangan commit file credential
+google-services.json
+GoogleService-Info.plist
+lib/firebase_options.dart   # di-generate otomatis oleh flutterfire configure
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Pub
+.pub-cache/
+.pub/
+pubspec.lock    # hapus baris ini jika mau lock versions di tim
+
+# Test coverage
+coverage/
