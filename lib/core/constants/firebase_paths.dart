@@ -4,87 +4,127 @@
 /// - Jangan pernah hardcode string path di dalam widget/repository.
 /// - Selalu gunakan konstanta dari file ini agar refactor lebih mudah.
 ///
-/// Konvensi penamaan path:
-/// - Koleksi Firestore  → [PascalCase]Collection
-/// - Sub-koleksi        → [parent][PascalCase]Collection
-/// - Field dokumen      → camelCase (Bahasa Indonesia untuk domain bisnis)
-/// - Node RTDB          → [camelCase]Node
+/// Konvensi:
+/// - Nama koleksi/field mengikuti **persis** skema Firestore yang sudah ditetapkan.
+/// - Field domain bisnis → Bahasa Indonesia.
+/// - Kode teknis (collection path, RTDB node) → sesuai nama di Firestore.
 class FirebasePaths {
   FirebasePaths._();
 
-  // ── Firestore Collections ──────────────────────────────────────────────────
+  // ── Firestore: Top-level Collections ───────────────────────────────────────
 
-  /// /users/{uid}
-  static const String usersCollection = 'users';
+  /// Koleksi user: users/{uid}
+  static const String colUsers = 'users';
 
-  /// /orders/{orderId}
-  static const String ordersCollection = 'orders';
+  /// Koleksi driver: drivers/{uid}
+  /// Hanya dibuat saat role == "driver".
+  static const String colDrivers = 'drivers';
 
-  /// /zones/{zoneId}
-  static const String zonesCollection = 'zones';
+  /// Koleksi order: orders/{orderId}
+  static const String colOrders = 'orders';
 
-  /// /drivers/{uid}
-  static const String driversCollection = 'drivers';
+  /// Koleksi zona tarif: zones/{zoneId}
+  static const String colZones = 'zones';
 
-  // ── Firestore Sub-collections ──────────────────────────────────────────────
+  // ── Firestore: Field — users/{uid} ────────────────────────────────────────
 
-  /// /users/{uid}/riwayat_order/{orderId}
-  static const String riwayatOrderSubCollection = 'riwayat_order';
+  static const String fNama = 'nama';
+  static const String fEmail = 'email';
+  static const String fNoHp = 'noHp';
+  static const String fAuthMethod = 'authMethod';
+  static const String fRole = 'role';
+  static const String fFotoProfil = 'fotoProfil';
+  static const String fRating = 'rating';
+  static const String fCreatedAt = 'createdAt';
 
-  // ── Firestore Field Names (domain bisnis → Bahasa Indonesia) ──────────────
+  // ── Firestore: Field — drivers/{uid} ──────────────────────────────────────
 
-  // User / Driver fields
-  static const String fieldNama = 'nama';
-  static const String fieldEmail = 'email';
-  static const String fieldNomorHP = 'nomorHP';
-  static const String fieldRole = 'role';
-  static const String fieldIsAlsoDriver = 'isAlsoDriver';
-  static const String fieldIsOnline = 'isOnline';
-  static const String fieldLokasiSaatIni = 'lokasiSaatIni';
-  static const String fieldRating = 'rating';
-  static const String fieldTotalPerjalanan = 'totalPerjalanan';
-  static const String fieldFotoUrl = 'fotoUrl';
-  static const String fieldNomorKendaraan = 'nomorKendaraan';
-  static const String fieldJenisKendaraan = 'jenisKendaraan';
-  static const String fieldTanggalDaftar = 'tanggalDaftar';
+  static const String fStatusVerifikasi = 'statusVerifikasi';
+  static const String fNoKTP = 'noKTP';
+  static const String fNoSIM = 'noSIM';
+  static const String fKendaraan = 'kendaraan';
+  static const String fSaldo = 'saldo';
+  static const String fTotalOrder = 'totalOrder';
+  static const String fZonaOperasi = 'zonaOperasi';
 
-  // Order fields
-  static const String fieldIdCustomer = 'idCustomer';
-  static const String fieldIdDriver = 'idDriver';
-  static const String fieldLokasiJemput = 'lokasiJemput';
-  static const String fieldLokasiTujuan = 'lokasiTujuan';
-  static const String fieldAlamatJemput = 'alamatJemput';
-  static const String fieldAlamatTujuan = 'alamatTujuan';
-  static const String fieldStatus = 'status';
-  static const String fieldTarif = 'tarif';
-  static const String fieldRatingCustomer = 'ratingCustomer';
-  static const String fieldRatingDriver = 'ratingDriver';
-  static const String fieldWaktuDibuat = 'waktuDibuat';
-  static const String fieldWaktuDiterima = 'waktuDiterima';
-  static const String fieldWaktuSelesai = 'waktuSelesai';
+  // ── Firestore: Field — kendaraan (nested map) ────────────────────────────
 
-  // Zone fields
-  static const String fieldNamaZona = 'namaZona';
-  static const String fieldTarifPerKm = 'tarifPerKm';
-  static const String fieldTarifMinimum = 'tarifMinimum';
-  static const String fieldBatasZona = 'batasZona';
+  static const String fKendaraanJenis = 'jenis';
+  static const String fKendaraanMerk = 'merk';
+  static const String fKendaraanModel = 'model';
+  static const String fKendaraanTahun = 'tahun';
+  static const String fKendaraanNopol = 'nopol';
+  static const String fKendaraanWarna = 'warna';
 
-  // ── Realtime Database Nodes ────────────────────────────────────────────────
+  // ── Firestore: Field — orders/{orderId} ───────────────────────────────────
 
-  /// /lokasi_driver/{driverId}
-  static const String lokasiDriverNode = 'lokasi_driver';
+  static const String fIdCustomer = 'idCustomer';
+  static const String fIdDriver = 'idDriver';
+  static const String fLokasiJemput = 'lokasiJemput';
+  static const String fLokasiTujuan = 'lokasiTujuan';
+  static const String fAlamatJemput = 'alamatJemput';
+  static const String fAlamatTujuan = 'alamatTujuan';
+  static const String fStatus = 'status';
+  static const String fTarif = 'tarif';
+  static const String fRatingCustomer = 'ratingCustomer';
+  static const String fRatingDriver = 'ratingDriver';
+  static const String fWaktuDibuat = 'waktuDibuat';
+  static const String fWaktuDiterima = 'waktuDiterima';
+  static const String fWaktuJemput = 'waktuJemput';
+  static const String fWaktuSelesai = 'waktuSelesai';
 
-  /// /order_aktif/{orderId}
-  static const String orderAktifNode = 'order_aktif';
+  // ── Firestore: Field — zones/{zoneId} ─────────────────────────────────────
 
-  // ── Role Values ────────────────────────────────────────────────────────────
+  static const String fNamaZona = 'namaZona';
+  static const String fTarifPerKm = 'tarifPerKm';
+  static const String fTarifMinimum = 'tarifMinimum';
+  static const String fBatasZona = 'batasZona';
+
+  // ── Realtime Database: Nodes ──────────────────────────────────────────────
+
+  /// /lokasiDriver/{driverUid} → {lat, lng, updatedAt}
+  /// Diupdate tiap 10m saat driver online. Digunakan untuk tracking real-time.
+  static const String nodeLokasiDriver = 'lokasiDriver';
+
+  /// /orderAktif/{orderId} → mirror status order untuk latency rendah
+  static const String nodeOrderAktif = 'orderAktif';
+
+  // ── AuthMethod values ──────────────────────────────────────────────────────
+
+  static const String authEmail = 'email';
+  static const String authPhone = 'phone';
+
+  // ── Role values ────────────────────────────────────────────────────────────
+
   static const String roleCustomer = 'customer';
   static const String roleDriver = 'driver';
 
-  // ── Order Status Values ────────────────────────────────────────────────────
+  // ── StatusVerifikasi values ────────────────────────────────────────────────
+
+  static const String verifikasiPending = 'pending';
+  static const String verifikasiTerverifikasi = 'terverifikasi';
+  static const String verifikasiDitolak = 'ditolak';
+
+  // ── Order Status values ────────────────────────────────────────────────────
+
   static const String statusMenunggu = 'menunggu';
   static const String statusDiterima = 'diterima';
-  static const String statusBerjalan = 'berjalan';
+  static const String statusDijemput = 'dijemput';  // driver menuju jemput
+  static const String statusBerjalan = 'berjalan';  // dalam perjalanan
   static const String statusSelesai = 'selesai';
   static const String statusDibatalkan = 'dibatalkan';
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+
+  /// Path dokumen user: users/{uid}
+  static String userDoc(String uid) => '$colUsers/$uid';
+
+  /// Path dokumen driver: drivers/{uid}
+  static String driverDoc(String uid) => '$colDrivers/$uid';
+
+  /// Path dokumen order: orders/{orderId}
+  static String orderDoc(String orderId) => '$colOrders/$orderId';
+
+  /// Path node lokasi driver di RTDB: lokasiDriver/{uid}
+  static String lokasiDriverNode(String uid) => '$nodeLokasiDriver/$uid';
 }

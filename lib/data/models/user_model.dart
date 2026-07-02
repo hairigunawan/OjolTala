@@ -1,65 +1,160 @@
-// TODO: Implementasi UserModel dengan freezed + json_serializable
-//
-// Jalankan code generation setelah implementasi:
-//   dart run build_runner build --delete-conflicting-outputs
-//
-// Field domain bisnis menggunakan Bahasa Indonesia sesuai skema Firestore.
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Model data pengguna (customer atau driver).
+/// Model untuk koleksi: users/{uid}
 ///
-/// Field [role] menentukan alur aplikasi:
-/// - 'customer' → masuk ke flow customer
-/// - 'driver'   → masuk ke flow driver
+/// Skema Firestore:
+/// ```
+/// users/{uid}
+/// ├── nama: string
+/// ├── email: string | null       ← null jika daftar via phone
+/// ├── noHp: string | null        ← null jika daftar via email
+/// ├── authMethod: "email"|"phone"
+/// ├── role: "customer"|"driver"
+/// ├── fotoProfil: string | null
+/// ├── rating: number
+/// └── createdAt: timestamp
+/// ```
 ///
-/// Field [isAlsoDriver] memungkinkan 1 akun customer bisa switch ke mode driver
-/// tanpa membuat akun baru.
+/// Catatan role switching:
+/// Untuk fitur "1 akun bisa jadi customer & driver", tambahkan field
+/// `isAlsoDriver: bool` di Firestore dan update enum di sini.
+/// Saat ini schema hanya mendukung 1 role per akun.
 class UserModel {
   final String uid;
   final String nama;
-  final String email;
-  final String nomorHP;
 
-  /// Nilai: FirebasePaths.roleCustomer atau FirebasePaths.roleDriver
-  final String role;
+  /// Null jika user daftar via nomor HP
+  final String? email;
 
-  /// Jika true, akun ini juga bisa beroperasi sebagai driver.
-  final bool isAlsoDriver;
+  /// Null jika user daftar via email
+  final String? noHp;
 
-  final String? fotoUrl;
-  final DateTime tanggalDaftar;
+  /// Metode autentikasi yang dipakai saat registrasi.
+  /// Nilai: [AuthMethod.email] atau [AuthMethod.phone]
+  final AuthMethod authMethod;
+
+  /// Role aktif user. Nilai: [UserRole.customer] atau [UserRole.driver]
+  final UserRole role;
+
+  /// URL foto profil (dari Firebase Storage). Null jika belum upload.
+  final String? fotoProfil;
+
+  /// Rating rata-rata (0.0 – 5.0). Default: 0.
+  final double rating;
+
+  final DateTime createdAt;
 
   const UserModel({
     required this.uid,
     required this.nama,
-    required this.email,
-    required this.nomorHP,
+    this.email,
+    this.noHp,
+    required this.authMethod,
     required this.role,
-    this.isAlsoDriver = false,
-    this.fotoUrl,
-    required this.tanggalDaftar,
-  });
+    this.fotoProfil,
+    this.rating = 0,
+    required this.createdAt,
+  }) : assert(
+          email != null || noHp != null,
+          'UserModel harus memiliki email atau noHp',
+        );
 
-  // TODO: ganti dengan freezed factory setelah code gen setup
-  factory UserModel.fromFirestore(DocumentSnapshot doc) {
-    // TODO: implementasi
-    throw UnimplementedError('UserModel.fromFirestore belum diimplementasi');
+  // ── Factory ────────────────────────────────────────────────────────────────
+
+  factory UserModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data()!;
+    return UserModel(
+      uid: doc.id,
+      nama: data['nama'] as String,
+      email: data['email'] as String?,
+      noHp: data['noHp'] as String?,
+      authMethod: AuthMethod.fromString(data['authMethod'] as String),
+      role: UserRole.fromString(data['role'] as String),
+      fotoProfil: data['fotoProfil'] as String?,
+      rating: (data['rating'] as num?)?.toDouble() ?? 0,
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+    );
   }
 
-  Map<String, dynamic> toFirestore() {
-    // TODO: implementasi
-    throw UnimplementedError('UserModel.toFirestore belum diimplementasi');
+  // ── Serialization ──────────────────────────────────────────────────────────
+
+  Map<String, dynamic> toFirestore() => {
+        'nama': nama,
+        'email': email,
+        'noHp': noHp,
+        'authMethod': authMethod.value,
+        'role': role.value,
+        'fotoProfil': fotoProfil,
+        'rating': rating,
+        'createdAt': Timestamp.fromDate(createdAt),
+      };
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+
+  bool get isDriver => role == UserRole.driver;
+  bool get isCustomer => role == UserRole.customer;
+
+  /// Inisial nama untuk avatar (mis. "Budi Santoso" → "BS")
+  String get inisial {
+    final parts = nama.trim().split(' ');
+    if (parts.length == 1) return parts[0][0].toUpperCase();
+    return (parts[0][0] + parts.last[0]).toUpperCase();
   }
 
   UserModel copyWith({
-    // TODO: implementasi
     String? nama,
-    String? nomorHP,
-    String? role,
-    bool? isAlsoDriver,
-    String? fotoUrl,
-  }) {
-    throw UnimplementedError('UserModel.copyWith belum diimplementasi');
+    String? email,
+    String? noHp,
+    AuthMethod? authMethod,
+    UserRole? role,
+    String? fotoProfil,
+    double? rating,
+  }) =>
+      UserModel(
+        uid: uid,
+        nama: nama ?? this.nama,
+        email: email ?? this.email,
+        noHp: noHp ?? this.noHp,
+        authMethod: authMethod ?? this.authMethod,
+        role: role ?? this.role,
+        fotoProfil: fotoProfil ?? this.fotoProfil,
+        rating: rating ?? this.rating,
+        createdAt: createdAt,
+      );
+
+  @override
+  String toString() =>
+      'UserModel(uid: $uid, nama: $nama, role: ${role.value})';
+}
+
+// ── Enums ──────────────────────────────────────────────────────────────────
+
+enum AuthMethod {
+  email('email'),
+  phone('phone');
+
+  final String value;
+  const AuthMethod(this.value);
+
+  factory AuthMethod.fromString(String value) {
+    return AuthMethod.values.firstWhere(
+      (e) => e.value == value,
+      orElse: () => throw ArgumentError('AuthMethod tidak valid: $value'),
+    );
+  }
+}
+
+enum UserRole {
+  customer('customer'),
+  driver('driver');
+
+  final String value;
+  const UserRole(this.value);
+
+  factory UserRole.fromString(String value) {
+    return UserRole.values.firstWhere(
+      (e) => e.value == value,
+      orElse: () => throw ArgumentError('UserRole tidak valid: $value'),
+    );
   }
 }
